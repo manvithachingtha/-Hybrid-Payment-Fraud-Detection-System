@@ -1,0 +1,46 @@
+Feature,Mutual_Information
+ Total ERC20 tnxs,0.2816111661647098
+ ERC20 uniq rec addr,0.25960672005050967
+ ERC20 uniq rec token name,0.2577549822841878
+ ERC20 uniq rec contract addr,0.2550678869406551
+Time Diff between first and last (Mins),0.23761157965662028
+total ether balance,0.18499015970631882
+max value received ,0.18357992312291183
+avg val received,0.17778684780512188
+total ether received,0.1653745918999936
+ ERC20 avg val rec,0.14553466407555105
+ ERC20 min val rec,0.14101176543896865
+total transactions (including tnx to create contract,0.12414260099813235
+Unique Received From Addresses,0.12218931085978868
+Received Tnx,0.11663528826447012
+Avg min between received tnx,0.10194229850297098
+min value received,0.09951629869408007
+total Ether sent,0.09811909823515164
+Avg min between sent tnx,0.09456041492121803
+max val sent,0.08076491365991978
+ ERC20 max val rec,0.07862050997667525
+avg val sent,0.07653472879447998
+ ERC20 total Ether received,0.07624325686481481
+Sent tnx,0.06854891014462883
+Unique Sent To Addresses,0.041485791903447033
+min val sent,0.03881643484883335
+ ERC20 uniq sent token name,0.018082376902112562
+ ERC20 uniq sent addr,0.01336401530445741
+ ERC20 avg val sent,0.009979869001546016
+avg value sent to contract,0.007396194129748901
+Number of Created Contracts,0.005796389035727989
+ ERC20 avg time between sent tnx,0.005599318151387589
+ ERC20 avg time between rec tnx,0.005274604071003219
+ ERC20 uniq sent addr.1,0.005127422825905281
+ ERC20 max val sent,0.0048615102904987495
+ ERC20 total ether sent,0.003994557749357197
+ ERC20 min val sent,0.0034136827511361822
+ ERC20 avg time between contract tnx,0.002038566410399012
+ ERC20 avg time between rec 2 tnx,0.000892333727594119
+min value sent to contract,0.0
+max val sent to contract,0.0
+total ether sent contracts,0.0
+ ERC20 total Ether sent contract,0.0
+ ERC20 min val sent contract,0.0
+ ERC20 avg val sent contract,0.0
+ ERC20 max val sent contract,0.0

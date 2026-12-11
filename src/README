@@ -1,0 +1,350 @@
+# Credit Card Fraud Detection Using Machine Learning
+
+## Project Overview
+
+Credit card fraud detection is a challenging machine learning problem because fraudulent transactions represent only a very small percentage of all transactions.
+
+In this project, I developed a machine learning-based Credit Card Fraud Detection system using Python and Scikit-learn.
+
+The project uses the European Credit Card Fraud Detection dataset, containing 284,807 transactions, of which only 492 are fraudulent.
+
+The main objective is to identify fraudulent transactions while understanding why accuracy alone is not a reliable evaluation metric for highly imbalanced datasets.
+
+## Project Objectives
+
+- Analyze real-world credit card transaction data.
+- Understand the impact of highly imbalanced datasets.
+- Demonstrate why a model predicting every transaction as legitimate can achieve approximately 99.8% accuracy while detecting zero fraud.
+- Build a Logistic Regression model.
+- Build a Random Forest classifier.
+- Compare models using Precision, Recall and F1-score.
+- Apply SMOTE to handle class imbalance.
+- Compare Precision-Recall curves and Average Precision scores.
+
+## Technologies Used
+
+- Python
+- Pandas
+- NumPy
+- Matplotlib
+- Scikit-learn
+- Imbalanced-learn
+
+## Dataset
+
+**Dataset:** European Credit Card Fraud Detection
+
+**Source:** [Kaggle - Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
+
+Dataset details:
+
+- Total transactions: 284,807
+- Legitimate transactions: 284,315
+- Fraudulent transactions: 492
+- Total features: 30
+- Target column: `Class`
+
+The dataset contains 31 columns:
+
+- `Time`: Seconds elapsed between each transaction and the first transaction.
+- `V1` to `V28`: Anonymized features obtained through PCA transformation.
+- `Amount`: Transaction amount.
+- `Class`: Target variable.
+
+Class labels:
+
+- `0` = Legitimate transaction
+- `1` = Fraudulent transaction
+
+### Class Distribution
+
+| Transaction Type | Count | Percentage |
+|---|---:|---:|
+| Legitimate | 284,315 | 99.8273% |
+| Fraudulent | 492 | 0.1727% |
+| Total | 284,807 | 100% |
+
+This demonstrates the severe class imbalance in the dataset.
+
+## Project Workflow
+
+### 1. Data Exploration
+
+Used Pandas to:
+
+- Load the dataset.
+- Inspect the first five transactions.
+- Check dataset dimensions and column names.
+- Examine data types and missing values.
+- Generate statistical summaries.
+- Analyze legitimate and fraudulent transaction distributions.
+
+A logarithmic scale was used to visualize the class distribution.
+
+### 2. Feature and Target Separation
+
+Separated the independent features and target variable.
+
+- `X`: Transaction features.
+- `y`: Fraud classification label.
+
+### 3. Train-Test Split
+
+Used Scikit-learn's `train_test_split()`.
+
+- Training data: 80%
+- Testing data: 20%
+- Random state: 42
+- Stratification: Enabled
+
+The dataset was divided into training and testing sets while maintaining the original class distribution.
+
+### 4. Feature Scaling
+
+Applied `StandardScaler` to standardize the input features.
+
+The scaler was fitted only on training data and then used to transform the testing data to prevent data leakage.
+
+### 5. Logistic Regression
+
+Trained a Logistic Regression model using:
+
+- `class_weight="balanced"`
+- `max_iter=1000`
+- `random_state=42`
+
+The model was evaluated using a confusion matrix and classification report.
+
+### 6. Random Forest
+
+Trained a Random Forest classifier using:
+
+- `n_estimators=100`
+- `class_weight="balanced"`
+- `random_state=42`
+- `n_jobs=-1`
+
+The results were compared with Logistic Regression.
+
+### 7. Handling Class Imbalance Using SMOTE
+
+Applied Synthetic Minority Over-sampling Technique (SMOTE) to the training data.
+
+SMOTE generates synthetic minority-class examples using existing minority-class samples.
+
+Training distribution:
+
+**Before SMOTE**
+
+| Class | Transactions |
+|---|---:|
+| Legitimate | 227,451 |
+| Fraudulent | 394 |
+| Total | 227,845 |
+
+**After SMOTE**
+
+| Class | Transactions |
+|---|---:|
+| Legitimate | 227,451 |
+| Fraudulent | 227,451 |
+| Total | 454,902 |
+
+SMOTE was applied only to the training data. The original testing data was kept unchanged.
+
+### 8. Random Forest with SMOTE
+
+Trained another Random Forest classifier using the balanced training dataset.
+
+The model was evaluated using the same original testing dataset to ensure a fair comparison.
+
+### 9. Precision-Recall Curve
+
+Generated a Precision-Recall curve to compare all three models.
+
+Calculated Average Precision (AP) scores using Scikit-learn's `average_precision_score()`.
+
+The resulting graph is saved as:
+
+`precision_recall_comparison.png`
+
+### 10. All-Zero Prediction Baseline
+
+Created a baseline experiment in which every transaction was predicted as legitimate.
+
+This experiment demonstrates why accuracy can be misleading when working with highly imbalanced data.
+
+## Model Evaluation Results
+
+The following results were obtained on the original test dataset.
+
+### Model Comparison
+
+| Model | Precision (Fraud) | Recall (Fraud) | F1-score (Fraud) | Average Precision |
+|---|---:|---:|---:|---:|
+| Logistic Regression | 6.10% | 91.84% | 11.44% | 0.7190 |
+| Random Forest | 90.59% | 78.57% | 84.15% | 0.8629 |
+| SMOTE Random Forest | 87.10% | 82.65% | 84.82% | 0.8723 |
+
+### Confusion Matrix Comparison
+
+**Logistic Regression**
+
+```text
+[[55478  1386]
+ [    8    90]]
+```
+
+**Random Forest**
+
+```text
+[[56856     8]
+ [   21    77]]
+```
+
+**SMOTE Random Forest**
+
+```text
+[[56852    12]
+ [   17    81]]
+```
+
+### Precision-Recall Curve
+
+The Precision-Recall curve compares the performance of all three models at different classification thresholds.
+
+![Precision-Recall Curve Comparison](precision_recall_comparison.png)
+
+### Average Precision Scores
+
+| Model | Average Precision |
+|---|---:|
+| Logistic Regression | 0.7190 |
+| Random Forest | 0.8629 |
+| SMOTE Random Forest | 0.8723 |
+
+SMOTE Random Forest achieved the highest Average Precision score.
+
+## Why Accuracy Can Be Misleading
+
+An additional experiment was performed by predicting every transaction as legitimate.
+
+Results:
+
+```text
+Baseline Accuracy: 99.828%
+
+Confusion Matrix:
+
+[[56864     0]
+ [   98     0]]
+```
+
+Although the model achieved 99.828% accuracy, it detected zero fraudulent transactions.
+
+This demonstrates why accuracy alone is not sufficient for evaluating fraud detection systems.
+
+Precision, Recall, F1-score and Precision-Recall curves provide more meaningful insights.
+
+## Key Findings
+
+1. Logistic Regression achieved high fraud recall but generated a large number of false positives.
+2. Original Random Forest achieved 90.59% fraud precision with only 8 false positives.
+3. SMOTE improved Random Forest recall from 78.57% to 82.65%.
+4. SMOTE Random Forest reduced missed fraudulent transactions from 21 to 17.
+5. SMOTE Random Forest achieved the highest F1-score and Average Precision score among the three trained models.
+6. The all-zero baseline demonstrated that a model can achieve high accuracy while completely failing to detect fraud.
+
+## Project Structure
+
+```text
+Hybrid_crypto_Fraud_Detector/
+│
+├── data/
+│   └── raw/
+│       └── card_fraud/
+│           └── creditcard.csv
+│
+├── src/
+│   └── explore_data.py
+│
+├── precision_recall_comparison.png
+│
+├── requirements.txt
+│
+└── README.md
+```
+
+## Installation and Execution
+
+### 1. Clone the Repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+### 2. Navigate to the Project
+
+```bash
+cd Hybrid_crypto_Fraud_Detector
+```
+
+### 3. Create a Virtual Environment
+
+```bash
+python -m venv .venv
+```
+
+### 4. Activate the Environment
+
+Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### 5. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6. Download the Dataset
+
+Download the European Credit Card Fraud Detection dataset from Kaggle.
+
+Place `creditcard.csv` inside:
+
+```text
+data/raw/card_fraud/
+```
+
+### 7. Run the Project
+
+```bash
+python src/explore_data.py
+```
+
+## Future Improvements
+
+- Experiment with Random Undersampling.
+- Perform classification threshold tuning.
+- Explore additional machine learning algorithms.
+- Improve model evaluation and hyperparameter tuning.
+- Develop a simple interface for testing transaction predictions.
+
+## Conclusion
+
+This project demonstrates how machine learning can be used to identify fraudulent credit card transactions in highly imbalanced datasets.
+
+Through Logistic Regression, Random Forest and SMOTE experiments, the project explores the trade-offs between precision and recall.
+
+The experiments show that handling class imbalance and selecting appropriate evaluation metrics are essential for developing more effective fraud detection models.
+
+**The key takeaway: A fraud detection model should not simply achieve high accuracy. It should effectively identify fraudulent transactions while controlling false alarms.**
+
+---
+
+**Technologies:** Python | Pandas | Scikit-learn | Imbalanced-learn | Matplotlib
+
+**Project Type:** Machine Learning | Classification | Fraud Detection
