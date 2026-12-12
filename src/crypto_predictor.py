@@ -18,20 +18,35 @@ preprocessor = joblib.load(PREPROCESSOR_PATH)
 # Original feature names and order
 FEATURE_NAMES = list(preprocessor.feature_names_in_)
 
+# Risk thresholds selected using validation data
+APPROVE_BELOW = 0.05
+BLOCK_AT_OR_ABOVE = 0.90
+
+
+def get_risk_decision(fraud_probability):
+    """
+    Assign Approve, Review, or Block based on fraud probability.
+    """
+
+    if fraud_probability < APPROVE_BELOW:
+        return "Approve"
+
+    elif fraud_probability >= BLOCK_AT_OR_ABOVE:
+        return "Block"
+
+    else:
+        return "Review"
+
 
 def predict_crypto_account(account_features: dict) -> dict:
     """
     Predict whether an Ethereum account is potentially fraudulent.
-
-    Parameters:
-        account_features: Dictionary containing 45 numerical features.
-
-    Returns:
-        Dictionary containing predicted label and fraud probability.
     """
 
     if not isinstance(account_features, dict):
-        raise TypeError("Account features must be provided as a dictionary.")
+        raise TypeError(
+            "Account features must be provided as a dictionary."
+        )
 
     # Check required features
     missing_features = [
@@ -42,6 +57,17 @@ def predict_crypto_account(account_features: dict) -> dict:
     if missing_features:
         raise ValueError(
             f"Missing required features: {missing_features}"
+        )
+
+    # Check unexpected features
+    extra_features = [
+        feature for feature in account_features
+        if feature not in FEATURE_NAMES
+    ]
+
+    if extra_features:
+        raise ValueError(
+            f"Unexpected features: {extra_features}"
         )
 
     # Build input in the exact training feature order
@@ -62,12 +88,14 @@ def predict_crypto_account(account_features: dict) -> dict:
         )
 
     if not np.isfinite(input_df.to_numpy(dtype=float)).all():
-        raise ValueError("Infinite feature values are not accepted.")
+        raise ValueError(
+            "Infinite feature values are not accepted."
+        )
 
     # Apply saved preprocessing
     processed_data = preprocessor.transform(input_df)
 
-    # Predict
+    # Predict original model classification
     prediction = int(model.predict(processed_data)[0])
 
     probabilities = model.predict_proba(processed_data)[0]
@@ -76,13 +104,18 @@ def predict_crypto_account(account_features: dict) -> dict:
         probabilities[list(model.classes_).index(1)]
     )
 
+    # Assign three-way risk decision
+    risk_decision = get_risk_decision(fraud_probability)
+
+    # Prepare response
     return {
         "engine": "crypto_wallet_fraud",
         "predicted_label": (
             "fraudulent" if prediction == 1 else "legitimate"
         ),
         "fraud_probability": round(fraud_probability, 6),
-        "prediction": prediction
+        "prediction": prediction,
+        "risk_decision": risk_decision
     }
 
 

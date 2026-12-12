@@ -1,6 +1,7 @@
 
 import joblib
 import pandas as pd
+import numpy as np
 
 # Load the saved debit-card fraud pipeline
 MODEL_PATH = "models/card_fraud/random_forest_smote_pipeline.joblib"
@@ -14,12 +15,29 @@ FEATURE_NAMES = [
     "Amount"
 ]
 
+# Risk thresholds selected using validation data
+APPROVE_BELOW = 0.01
+BLOCK_AT_OR_ABOVE = 0.80
+
+
+def get_risk_decision(fraud_probability):
+    """
+    Assign Approve, Review, or Block based on fraud probability.
+    """
+
+    if fraud_probability < APPROVE_BELOW:
+        return "Approve"
+
+    elif fraud_probability >= BLOCK_AT_OR_ABOVE:
+        return "Block"
+
+    else:
+        return "Review"
+
 
 def predict_card_fraud(transaction):
     """
-    Predict whether a debit-card transaction is fraudulent.
-
-    transaction: dictionary containing 30 features.
+    Predict debit-card fraud and assign a risk decision.
     """
 
     # Check for missing features
@@ -59,17 +77,19 @@ def predict_card_fraud(transaction):
     if input_data.isna().any().any():
         raise ValueError("Transaction contains missing values.")
 
-    import numpy as np
-
     if not np.isfinite(input_data.to_numpy()).all():
         raise ValueError("Transaction contains infinite values.")
 
-    # Predict fraud label and probability
+    # Predict fraud label
     predicted_label = int(model.predict(input_data)[0])
 
+    # Get full-precision fraud probability
     fraud_probability = float(
         model.predict_proba(input_data)[0][1]
     )
+
+    # Assign risk decision
+    risk_decision = get_risk_decision(fraud_probability)
 
     # Prepare response
     return {
@@ -80,8 +100,11 @@ def predict_card_fraud(transaction):
             "Fraudulent"
             if predicted_label == 1
             else "Legitimate"
-        )
+        ),
+        "risk_decision": risk_decision
     }
+
+
 if __name__ == "__main__":
 
     print("DEBIT CARD FRAUD PREDICTOR")
