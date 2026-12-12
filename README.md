@@ -1,317 +1,279 @@
 # Hybrid Payment Fraud Detection System
 
-A machine learning-based fraud detection system that identifies potentially fraudulent transactions across two payment domains: **debit card transactions and cryptocurrency wallets**.
-
-The project integrates two independent machine learning engines into a single REST API using FastAPI. Each engine processes its respective input features and returns a fraud prediction with an associated probability.
+An end-to-end machine learning application for detecting potentially fraudulent debit card transactions and cryptocurrency wallet activity using two independent fraud detection engines integrated through a unified FastAPI application.
 
 ## Project Overview
 
-The system consists of two fraud detection modules:
+The Hybrid Payment Fraud Detection System combines two machine learning models into a single API:
 
-1. **Debit Card Fraud Detection:** Uses a Random Forest classifier with SMOTE to address class imbalance.
-2. **Crypto Wallet Fraud Detection:** Uses a clean-data Random Forest classifier trained after investigating and filtering records with incomplete ERC20 transaction information.
+1. **Debit Card Fraud Detection:** Uses Random Forest with SMOTE to address class imbalance.
+2. **Cryptocurrency Wallet Fraud Detection:** Uses a Random Forest model trained on cleaned Ethereum transaction data.
 
-Both models are integrated into a unified FastAPI application with separate prediction endpoints.
+The system predicts whether a transaction or wallet is potentially fraudulent, calculates its fraud probability, and assigns one of three risk decisions:
+
+- **Approve:** Low estimated fraud risk.
+- **Review:** Medium estimated fraud risk requiring further investigation.
+- **Block:** High estimated fraud risk.
 
 ## System Architecture
 
 ```text
-                 Client Request
-                       |
-                       v
-                FastAPI Application
-                       |
-              Request Validation
-                       |
-             +---------+---------+
-             |                   |
-             v                   v
-       Debit Card API       Crypto Wallet API
-       /predict/card        /predict/crypto
-             |                   |
-             v                   v
-       Card Predictor       Crypto Predictor
-             |                   |
-             v                   v
-       Random Forest        Clean-Data
-          + SMOTE           Random Forest
-             |                   |
-             v                   v
-       Fraud Prediction    Fraud Prediction
-             |                   |
-             +---------+---------+
-                       |
-                       v
-                JSON Response
+             User / Client
+                   |
+                   v
+             FastAPI Application
+                   |
+             Input Validation
+                   |
+             Request Routing
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+    Debit Card Engine   Crypto Wallet Engine
+          |                 |
+    Random Forest       Random Forest
+      + SMOTE          + Preprocessing
+          |                 |
+          +--------+--------+
+                   |
+                   v
+            Fraud Probability
+                   |
+                   v
+           Risk Decision Engine
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+       Approve   Review   Block
+                   |
+                   v
+             JSON Response
 ```
 
-## Technologies Used
+## Technology Stack
 
 | Category | Technologies |
 |---|---|
 | Programming Language | Python |
-| Data Processing | Pandas, NumPy |
 | Machine Learning | Scikit-learn |
-| Imbalanced Learning | Imbalanced-learn, SMOTE |
-| Data Processing Utilities | SciPy |
-| Model Serialization | Joblib |
-| Visualization | Matplotlib |
+| Class Imbalance Handling | Imbalanced-learn, SMOTE |
+| Data Processing | Pandas, NumPy |
+| Model Persistence | Joblib |
 | API Development | FastAPI |
-| Request Validation | Pydantic |
+| API Validation | Pydantic |
 | API Server | Uvicorn |
+| Deployment | Render |
+| Version Control | Git, GitHub |
 
-## Datasets
+## 1. Debit Card Fraud Detection
 
-### 1. Debit Card Fraud Dataset
+**Dataset:** Credit Card Fraud Detection
 
-- Dataset: European Credit Card Fraud Detection
-- Records: 284,807
-- Features: 30
-- Target column: `Class`
-- Fraud records: 492
-- Legitimate records: 284,315
+Dataset characteristics:
 
-The dataset contains anonymized transaction features, including `Time`, `Amount`, and PCA-transformed features (`V1` to `V28`).
+- Total transactions: 284,807
+- Legitimate transactions: 284,315
+- Fraudulent transactions: 492
+- Features: 30 input features
 
-### 2. Cryptocurrency Fraud Dataset
+### Data Processing and Model Training
 
-- Dataset: Ethereum Fraud Detection
-- Records: 9,841
-- Original columns: 51
-- Target column: `FLAG`
-- Identifier columns removed: `Unnamed: 0`, `Index`, and `Address`
-- Final numerical feature set: 45 features
+The dataset contains a highly imbalanced class distribution. Fraudulent transactions represent only a small fraction of the total records.
 
-The crypto dataset was investigated for duplicate records, identifier-related patterns, missing ERC20 transaction features, and categorical token information.
+The training pipeline includes:
 
-## Machine Learning Methodology
+1. Train-test splitting using stratification.
+2. Feature scaling using StandardScaler.
+3. SMOTE applied to training data to address class imbalance.
+4. Random Forest classifier training.
+5. Model evaluation using fraud-focused metrics.
 
-### Debit Card Fraud Detection
+### Model Performance
 
-**Algorithm:** Random Forest Classifier
-
-The debit card dataset contains a highly imbalanced target distribution. SMOTE (Synthetic Minority Over-sampling Technique) was applied to the training data to improve minority-class representation.
-
-Preprocessing and training:
-
-1. Separate features and target.
-2. Perform stratified 80:20 train-test split.
-3. Apply StandardScaler.
-4. Apply SMOTE to the training data.
-5. Train a Random Forest classifier.
-6. Evaluate using fraud-focused classification metrics.
-
-**Model configuration:**
-- Algorithm: Random Forest
-- Number of estimators: 100
-- Random state: 42
-- SMOTE applied within the training pipeline
-
-**Held-out test results:**
+Original holdout evaluation:
 
 | Metric | Score |
 |---|---:|
-| Precision | 0.8710 |
-| Recall | 0.8265 |
-| F1-score | 0.8482 |
-| Average Precision | 0.8723 |
+| Precision | 87.10% |
+| Recall | 82.65% |
+| F1-score | 84.82% |
+| Average Precision | 87.23% |
 
-### Crypto Wallet Fraud Detection
+**Saved model:**
 
-**Final Algorithm:** Clean-Data Random Forest Classifier
+`models/card_fraud/random_forest_smote_pipeline.joblib`
 
-The crypto dataset required additional investigation because several ERC20 numerical features contained missing values.
+## 2. Cryptocurrency Wallet Fraud Detection
 
-The analysis identified records with all numerical ERC20 features missing. These records were investigated separately before developing a clean-data model.
+**Dataset:** Ethereum Transaction Dataset
 
-Preprocessing and training:
+Original dataset characteristics:
 
-1. Remove identifier columns.
-2. Separate numerical features and target.
-3. Investigate missing ERC20 transaction information.
-4. Recreate the stratified train-test split.
-5. Exclude records with incomplete ERC20 numerical features for the clean-data experiment.
-6. Apply median imputation.
-7. Apply StandardScaler.
-8. Train a Random Forest classifier with class weighting.
-9. Evaluate model performance and compare it against the original Random Forest.
+- Total records: 9,841
+- Original columns: 51
+- Target variable: FLAG
 
-**Final model configuration:**
-- Algorithm: Random Forest
-- Number of estimators: 200
-- Class weighting: Balanced
-- Random state: 42
-- Preprocessing: Median imputation and StandardScaler
-- SMOTE: Not used in the final clean-data model
+### Data Preprocessing
 
-### Additional Model Experiments
+The preprocessing workflow includes:
 
-The crypto development process also included comparisons involving:
+1. Removing unnecessary columns such as `Unnamed: 0`, `Index`, and `Address`.
+2. Selecting 45 numerical features.
+3. Identifying records with incomplete ERC20 feature information.
+4. Training the clean-data model using records with complete ERC20 features.
+5. Applying median imputation and StandardScaler through a saved preprocessing pipeline.
+6. Training a Random Forest classifier.
 
-- Logistic Regression
-- Random Forest
-- Random Forest + SMOTE
-- Original Random Forest vs. clean-data Random Forest
+An important dataset observation was that 829 records with all ERC20 numerical features missing were labelled fraudulent. The clean-data experiment excluded these records to avoid allowing that missingness pattern to dominate the model's learned patterns.
 
-These were experimental models. The final FastAPI crypto predictor loads the clean-data Random Forest and its corresponding preprocessing pipeline.
+### Model Performance
 
-## Data Analysis and Robustness Experiments
+Original clean-data evaluation:
 
-The project includes additional investigations beyond model training:
+| Metric | Score |
+|---|---:|
+| Accuracy | 98.07% |
+| Precision | 97.30% |
+| Recall | 90.00% |
+| F1-score | 93.51% |
+| Average Precision | 98.16% |
 
-- Dataset structure and statistical analysis
-- Duplicate record detection
-- Identifier-column investigation
-- Numerical and categorical feature analysis
-- ERC20 missing-value pattern investigation
-- Fraud distribution among wallets with missing ERC20 data
-- Token category and missing-category analysis
-- Random Forest feature importance
-- Permutation feature importance
-- Five-fold Stratified Group K-Fold validation
-- Model comparison using classification metrics
-- Performance analysis across complete and incomplete ERC20 records
+**Saved artifacts:**
 
-These experiments helped investigate potential data-quality issues and assess model reliability.
+- `models/crypto/random_forest_clean_data.joblib`
+- `models/crypto/crypto_clean_preprocessor.joblib`
 
-## Model Evaluation
+## 3. Three-Way Risk Decision System
 
-The models were evaluated using:
+The system extends traditional binary fraud classification with a probability-based risk decision mechanism.
 
-| Metric | Purpose |
-|---|---|
-| Accuracy | Overall classification correctness |
-| Precision | Reliability of fraud predictions |
-| Recall | Ability to identify actual fraud cases |
-| F1-score | Balance between precision and recall |
-| Average Precision | Precision-recall performance |
-| Confusion Matrix | Breakdown of classification outcomes |
+Instead of returning only a fraudulent or legitimate prediction, the application assigns an operational risk category.
 
-Average Precision is particularly useful for evaluating fraud detection because fraud datasets are often highly imbalanced.
+### Risk Decision Thresholds
 
-## FastAPI Integration
+| Risk Decision | Debit Card | Crypto Wallet |
+|---|---:|---:|
+| Approve | Below 0.01 | Below 0.05 |
+| Review | 0.01 to below 0.80 | 0.05 to below 0.90 |
+| Block | 0.80 or above | 0.90 or above |
 
-Both machine learning models are integrated into one FastAPI application.
+The thresholds were selected separately for each model using validation data.
 
-### Available Endpoints
+### Threshold Evaluation Methodology
+
+The evaluation workflow used:
+
+- 60% training data.
+- 20% validation data.
+- 20% final test data.
+
+Separate evaluation-only models were trained for threshold selection and testing.
+
+Threshold combinations were explored using validation probabilities. The selected thresholds were then evaluated on the untouched final test probabilities.
+
+The evaluation scripts do not overwrite the production model artifacts.
+
+### Final Test Results
+
+**Debit Card**
+
+| Metric | Result |
+|---|---:|
+| Total test transactions | 56,962 |
+| Approved | 49,077 |
+| Reviewed | 7,814 |
+| Blocked | 71 |
+| Fraud blocked | 68 |
+| Fraud reviewed | 26 |
+| Fraud approved | 4 |
+| Legitimate blocked | 3 |
+| Fraud captured rate | 95.92% |
+| Fraud escape rate | 4.08% |
+
+**Crypto Wallet**
+
+| Metric | Result |
+|---|---:|
+| Total clean test records | 1,813 |
+| Approved | 1,245 |
+| Reviewed | 378 |
+| Blocked | 190 |
+| Fraud blocked | 190 |
+| Fraud reviewed | 90 |
+| Fraud approved | 0 |
+| Legitimate blocked | 0 |
+| Fraud captured rate | 100% |
+| Fraud escape rate | 0% |
+
+**Important evaluation note:** These threshold results come from separate evaluation-only models trained on the designated training subsets. They are not direct measurements of the deployed model artifacts. The cryptocurrency test set contains only records with complete ERC20 features. The results should not be interpreted as guarantees of future fraud detection performance.
+
+## 4. FastAPI Integration
+
+Both machine learning engines are integrated into a single FastAPI application.
+
+### API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | API status and available engines |
+| GET | `/` | API health and information |
 | POST | `/predict/card` | Debit card fraud prediction |
 | POST | `/predict/crypto` | Crypto wallet fraud prediction |
 
-### API Features
+### API Request Validation
 
-- Separate prediction endpoints for debit cards and crypto wallets.
-- Pydantic request validation.
-- Explicit feature schemas generated using `create_model`.
-- Strict validation that rejects unexpected fields.
-- Input validation for required transaction features.
-- Centralized prediction handling.
-- Logging for internal prediction errors.
-- Structured JSON responses.
+The application uses Pydantic to validate incoming transaction data.
 
-### Example Response: Debit Card
+- Debit card endpoint expects 30 numerical features.
+- Crypto endpoint expects 45 numerical features.
+- Missing required fields are rejected.
+- Unexpected fields are rejected.
+- Non-numeric, missing, and infinite values are checked in the predictor modules.
+
+### Example Response
 
 ```json
 {
   "engine": "debit_card_fraud",
   "predicted_label": 0,
   "fraud_probability": 0.01,
-  "prediction": "Legitimate"
+  "prediction": "Legitimate",
+  "risk_decision": "Review"
 }
 ```
 
-### Example Response: Crypto Wallet
+The response contains:
 
-```json
-{
-  "engine": "crypto_wallet_fraud",
-  "predicted_label": "legitimate",
-  "fraud_probability": 0.110087,
-  "prediction": 0
-}
-```
+| Field | Description |
+|---|---|
+| engine | Identifies the prediction engine |
+| predicted_label | Original model classification |
+| fraud_probability | Estimated probability of fraud |
+| prediction | Human-readable or numerical classification |
+| risk_decision | Approve, Review, or Block |
 
-*These are illustrative API response examples, not guaranteed predictions for real transactions.*
+The example is illustrative. Actual predictions depend on the supplied transaction features.
 
-## Running the Project Locally
-
-### 1. Clone the repository
-
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd Credit-Card-Fraud-Detection
-```
-
-### 2. Create a virtual environment
-
-```bash
-python -m venv .venv
-```
-
-### 3. Activate the environment
-
-Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-### 4. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 5. Start the FastAPI server
-
-```bash
-python -m uvicorn app:app --reload
-```
-
-### 6. Open the API documentation
-
-Visit:
+## 5. Project Structure
 
 ```text
-http://127.0.0.1:8000/docs
-```
-
-Use the interactive Swagger documentation to test both prediction endpoints.
-
-## Model Artifacts
-
-The trained models are saved using Joblib.
-
-**Debit Card:**
-
-```text
-models/card_fraud/
-    random_forest_smote_pipeline.joblib
-```
-
-**Crypto Wallet:**
-
-```text
-models/crypto/
-    random_forest_clean_data.joblib
-    crypto_clean_preprocessor.joblib
-```
-
-The crypto model and its preprocessing pipeline must be used together during prediction.
-
-## Project Structure
-
-```text
-Credit-Card-Fraud-Detection/
+Hybrid-Payment-Fraud-Detection-System/
 │
 ├── app.py
+├── requirements.txt
+├── .python-version
+├── README.md
 │
 ├── src/
 │   ├── card_predictor.py
-│   └── crypto_predictor.py
+│   ├── crypto_predictor.py
+│   ├── analyze_risk_thresholds.py
+│   ├── analyze_validation_thresholds.py
+│   ├── evaluate_crypto_clean_model.py
+│   ├── evaluate_final_thresholds.py
+│   ├── evaluate_risk_thresholds.py
+│   └── evaluate_three_way_decisions.py
 │
 ├── models/
 │   ├── card_fraud/
@@ -321,48 +283,129 @@ Credit-Card-Fraud-Detection/
 │       ├── random_forest_clean_data.joblib
 │       └── crypto_clean_preprocessor.joblib
 │
-├── data/
-│   ├── raw/
-│   │   ├── card_fraud/
-│   │   └── crypto_fraud/
-│   │
-│   └── processed/
-│
 ├── results/
-│   ├── card_fraud/
-│   └── crypto/
+│   └── risk_thresholds/
+│       ├── card_validation_probabilities.csv
+│       ├── card_final_test_probabilities.csv
+│       ├── card_validation_threshold_analysis.csv
+│       ├── crypto_validation_probabilities.csv
+│       ├── crypto_final_test_probabilities.csv
+│       └── ...
 │
-├── requirements.txt
-├── .gitignore
-└── README.md
+└── data/
+    ├── raw/
+    └── processed/
 ```
 
-*The structure above describes the intended repository organization. Adjust it to match the actual files included in your GitHub repository.*
+## 6. Installation and Local Execution
 
-## Limitations and Future Improvements
+### Prerequisites
 
-- The models were developed using publicly available datasets and have not been validated on live payment-provider transaction streams.
-- Dataset-specific patterns and missing-value relationships may affect crypto model generalization.
-- The API is a local prototype and is not production-hardened.
-- Authentication, authorization, HTTPS, rate limiting, monitoring, and deployment security need to be implemented before production use.
-- Further validation on independent and real-world transaction data is required.
+- Python 3.14.2
+- Git
+- pip
 
-Potential future improvements:
+### Step 1: Clone the Repository
 
-- Real-time transaction ingestion.
-- Model monitoring and drift detection.
-- Threshold optimization for fraud detection.
-- Improved generalization using independent datasets.
-- API authentication and secure deployment.
-- Explainable AI for transaction-level predictions.
+```bash
+git clone https://github.com/manvithachingtha/-Hybrid-Payment-Fraud-Detection-System.git
+```
 
-## Disclaimer
+### Step 2: Navigate to the Project
 
-This project is developed for educational and portfolio purposes. Predictions are based on models trained on public datasets and should not be treated as verified financial fraud decisions.
+```bash
+cd -Hybrid-Payment-Fraud-Detection-System
+```
+
+### Step 3: Create a Virtual Environment
+
+```bash
+python -m venv .venv
+```
+
+Activate on Windows:
+
+```powershell
+.venv\Scripts\activate
+```
+
+### Step 4: Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### Step 5: Start the FastAPI Application
+
+```bash
+python -m uvicorn app:app --reload
+```
+
+### Step 6: Open Swagger Documentation
+
+Visit:
+
+http://127.0.0.1:8000/docs
+
+Use Swagger UI to submit test requests to the debit card and crypto wallet endpoints.
+
+**Dataset note:** The raw datasets are not included in the repository. The saved model artifacts are used for inference. The evaluation and training scripts require the corresponding datasets to be available locally.
+
+## 7. Deployment
+
+The application is hosted using Render.
+
+**Application URL:**
+
+https://hybrid-payment-fraud-detection-system-1.onrender.com
+
+**Swagger API Documentation:**
+
+https://hybrid-payment-fraud-detection-system-1.onrender.com/docs
+
+Deployment configuration:
+
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn app:app --host 0.0.0.0 --port $PORT`
+- Source: GitHub repository
+- Branch: `main`
+
+Note: The latest three-way risk decision changes have been pushed to GitHub. The public deployment must complete its corresponding redeployment before those changes are available on the live API.
+
+## 8. Future Improvements
+
+- SHAP-based explainable AI for identifying important fraud prediction features.
+- Time-based model validation.
+- More extensive data leakage checks.
+- Improved handling of incomplete cryptocurrency transaction data.
+- Monitoring model performance and data drift.
+- Further testing on representative real-world transaction samples.
+- Improved API response documentation and automated tests.
+
+## 9. Key Learning Outcomes
+
+Through this project, I worked on:
+
+- Building machine learning classification models.
+- Handling highly imbalanced datasets using SMOTE.
+- Feature preprocessing and data cleaning.
+- Fraud-focused model evaluation.
+- Probability-based threshold selection.
+- Developing a three-way risk decision mechanism.
+- Saving and loading trained machine learning artifacts.
+- Integrating multiple models into a FastAPI application.
+- Building and testing REST API endpoints.
+- Version control using Git and GitHub.
+- Deploying a machine learning API using Render.
+
+## Author
+
+**Manvitha Chintha**
+
+B.Tech Information Technology
+
+GitHub: https://github.com/manvithachingtha
 
 ---
 
-**Developed by Manvitha Chintha**
-
-B.Tech, Information Technology  
-National Institute of Technology Srinagar
+*This project is an educational machine learning application. Its predictions and risk decisions should not be treated as guaranteed fraud determinations or used as the sole basis for real financial transactions.*
